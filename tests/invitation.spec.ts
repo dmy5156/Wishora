@@ -31,7 +31,7 @@ test("edit and replay a wedding invitation", async ({ page }) => {
   }
   await page.reload();
   await page.getByText("View demo").click();
-  await expect(preview).toContainText("Olivia");
+  await expect(preview).toContainText("Alex");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

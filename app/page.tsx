@@ -1,5 +1,7 @@
 "use client";
 
+import { SaveStatus } from "../components/editor/DraftFiles";
+import Link from "next/link";
 import { Invitation } from "../features/invitation/engine/renderer";
 import { registry } from "../features/invitation/templates/registry";
 import { useEditor } from "../components/editor/useEditor";
@@ -25,6 +27,8 @@ export default function Home() {
     replay,
     open,
     update,
+    inputValue,
+    error,
   } = useEditor();
   return (
     <>
@@ -135,7 +139,7 @@ export default function Home() {
               <p className="my-6">
                 Pick a template and enter your wedding details. Watch the
                 invitation update as you type, then select Preview to see the
-                animation. Your edits last until you refresh this page.
+                animation. Your draft saves locally in this browser.
               </p>
               <a
                 href="#templates"
@@ -158,7 +162,7 @@ export default function Home() {
                   {(Object.keys(fields) as (keyof typeof fields)[]).map(
                     (key) => {
                       const props = {
-                        value: details[key],
+                        value: inputValue(key),
                         onChange: (
                           e: React.ChangeEvent<
                             HTMLInputElement | HTMLTextAreaElement
@@ -181,9 +185,17 @@ export default function Home() {
                       );
                     },
                   )}
-                  <button className="primary mt-5">
+                  <SaveStatus />
+                  {error && <p role="alert">{error}</p>}
+                  <button disabled={!!error} className="primary mt-5">
                     Preview <Arrow />
                   </button>
+                  <Link
+                    href="/studio"
+                    className="ml-4 underline underline-offset-4"
+                  >
+                    Open studio
+                  </Link>
                 </form>
               )}
               <div className="preview text-center">

@@ -36,8 +36,12 @@ export function Countdown({ attrs, data }: SectionProps) {
   }, [target]);
   if (target === null) return null;
   return (
-    <p {...attrs} role="timer" aria-label="Wedding countdown">
-      {now === null ? "…" : remaining(target, now)}
+    <p {...attrs} role={attrs.role ?? "timer"} aria-label="Wedding countdown">
+      {now === null
+        ? "…"
+        : data.showSeconds === false
+          ? remaining(target, now).split(" ").slice(0, 3).join(" ")
+          : remaining(target, now)}
     </p>
   );
 }

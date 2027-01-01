@@ -237,8 +237,21 @@ textarea {
   .animated {
     animation: reveal var(--duration) ease-out both;
   }
-  .animated > div > * {
-    animation: rise var(--duration) backwards;
+  .animated > div > *,
+  .paper [data-motion-preview] {
+    animation: var(--section-effect, rise)
+      var(--section-duration, var(--duration)) backwards;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.88);
+    }
   }
   @keyframes reveal {
     from {
@@ -378,4 +391,41 @@ textarea {
     transition: none;
     animation: none;
   }
+}
+
+.paper .address {
+  display: block;
+  font-size: 0.84em;
+  margin-top: 0.3em;
+}
+.paper [data-section-id] :is(i, b, svg, .address) {
+  color: var(--accent-ink, inherit);
+}
+.paper [data-section-id][data-variant="framed"],
+.paper .story {
+  border-color: var(--accent-ink, currentColor);
+}
+.paper .couple h3 {
+  font-size: var(--hero-size, 12cqw);
+}
+.paper .couple small {
+  font-family: var(--hero-font, var(--heading-font));
+}
+.media-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  border: 1px dashed currentColor;
+  border-radius: 6px;
+  padding: 10px;
+  font:
+    500 13px "DM Sans Variable",
+    sans-serif;
+  text-align: center;
+}
+form [role="status"] {
+  display: block;
+  margin-top: 10px;
+  color: var(--green);
+  font-size: 13px;
 }

@@ -1,36 +1,51 @@
 import { useRef, useState } from "react";
-import { registry } from "../../features/invitation/templates/registry";
-import type { InvitationContent } from "../../features/invitation/schemas/template";
-
+import { useDraft } from "./Draft";
+import { isDirty, type Field } from "./state";
 type Mode = "edit" | "preview" | "help";
-type Edits = Partial<
-  Pick<InvitationContent, "first" | "second" | "message" | "venue" | "date">
->;
 const defaultId = "blush-garden";
 
 export function useEditor() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<Mode>("edit");
-  const [selected, select] = useState(defaultId);
-  const [edits, setEdits] = useState<Edits>({});
+  const { state, dispatch } = useDraft();
+  const { template, title, active } = state.present;
+  const selected = template.metadata.id;
+  const details = template.content;
+  function select(id: string) {
+    dispatch({ type: "template", id });
+  }
+  function update(field: Field, value: string, id?: string) {
+    dispatch({ type: "edit", field, value, id });
+  }
+  function inputValue(
+    field: Field,
+    section?: (typeof template.sections)[number],
+  ) {
+    return state.pending?.field === field
+      ? state.pending.value
+      : (section?.overrides?.[field] ?? details[field] ?? "");
+  }
   const [play, setPlay] = useState(0);
-  const template = registry.get(selected);
-  const details = { ...template.content, ...edits };
-
   function replay() {
     setPlay((n) => n + 1);
   }
   function open(view: Mode, id = defaultId) {
-    select(id);
+    if (view !== "help") select(id);
     setMode(view);
     replay();
     dialog.current?.showModal();
     dialog.current?.scrollTo(0, 0);
   }
-  function update(key: keyof Edits, value: string) {
-    setEdits((previous) => ({ ...previous, [key]: value }));
-  }
   return {
+    dispatch,
+    select,
+    title,
+    active,
+    inputValue,
+    error: state.error,
+    dirty: isDirty(state),
+    canUndo: !!state.past.length,
+    canRedo: !!state.future.length,
     dialog,
     mode,
     selected,

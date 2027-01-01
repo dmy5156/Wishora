@@ -3,8 +3,9 @@ import type { InvitationContent, Section } from "../schemas/template";
 
 export type SectionProps = {
   data: InvitationContent;
-  attrs: {
+  attrs: React.HTMLAttributes<HTMLElement> & {
     "data-section-id": string;
+    "data-motion-preview"?: string;
     "data-variant": Section["variant"];
     style: CSSProperties;
   };

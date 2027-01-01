@@ -1,7 +1,7 @@
-import Image from "next/image";
+import { MediaImage } from "../media/MediaImage";
 import type { SectionProps } from "../types";
 
-export function Envelope({ attrs, onOpen }: SectionProps) {
+export function Envelope({ attrs, onOpen, data }: SectionProps) {
   return (
     <button {...attrs} type="button" className="envelope" onClick={onOpen}>
       <svg
@@ -16,7 +16,7 @@ export function Envelope({ attrs, onOpen }: SectionProps) {
         <rect x="2" y="5" width="92" height="60" rx="4" />
         <path d="M3 7L48 41L93 7M3 63L36 32M93 63L60 32" />
       </svg>
-      Open invitation
+      {data.envelopeLabel ?? "Open invitation"}
     </button>
   );
 }
@@ -76,6 +76,7 @@ export function Venue({ attrs, data }: SectionProps) {
   return data.venue ? (
     <p className="venue" {...attrs}>
       {data.venue}
+      {data.address && <span className="address">{data.address}</span>}
     </p>
   ) : null;
 }
@@ -84,17 +85,31 @@ export function EventDetails({ attrs, data }: SectionProps) {
   return (
     <section {...attrs} aria-label="Event details">
       {data.date && <strong>{dateLabel(data)}</strong>}
-      {data.venue && <p className="venue">{data.venue}</p>}
+      {data.venue && (
+        <p className="venue">
+          {data.venue}
+          {data.address && <span className="address">{data.address}</span>}
+        </p>
+      )}
     </section>
   );
 }
 export function Gallery({ attrs, data }: SectionProps) {
   if (!data.photos?.length) return null;
   return (
-    <ul {...attrs} aria-label="Photo gallery" className="photos">
+    <ul
+      {...attrs}
+      aria-label="Photo gallery"
+      className="photos"
+      style={{
+        ...attrs.style,
+        gridTemplateColumns:
+          "repeat(" + (data.columns ?? 2) + ",minmax(0,1fr))",
+      }}
+    >
       {data.photos.map(({ src, alt }, i) => (
         <li key={i}>
-          <Image unoptimized src={src} alt={alt} width={480} height={480} />
+          <MediaImage src={src} alt={alt} />
         </li>
       ))}
     </ul>
