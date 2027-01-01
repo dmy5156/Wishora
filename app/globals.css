@@ -429,3 +429,18 @@ form [role="status"] {
   color: var(--green);
   font-size: 13px;
 }
+
+@media (max-width: 440px) {
+  #home .wrap {
+    width: 94%;
+  }
+  #home .brand {
+    font-size: 25px;
+  }
+  #home .primary {
+    padding-inline: 10px;
+  }
+  #home .primary svg {
+    display: none;
+  }
+}

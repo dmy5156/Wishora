@@ -58,6 +58,9 @@ export default function Home() {
             <a href="#templates">Templates</a>
             <button onClick={() => open("help")}>How it works</button>
           </nav>
+          <Link href="/login" className="text-sm underline underline-offset-4">
+            Sign in
+          </Link>
           <button className="primary" onClick={() => open("edit")}>
             Create invitation <Arrow />
           </button>

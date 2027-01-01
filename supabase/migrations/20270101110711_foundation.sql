@@ -1,0 +1,1 @@
+-- Establish migration history. No application objects are created in Phase 4.1.

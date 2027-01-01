@@ -11,7 +11,9 @@ import {
 import { editorReducer, initialEditor } from "./state";
 import { draftKey, encodeDraft, decodeDraft } from "./persistence";
 
-const Draft = createContext<ReturnType<typeof useDraftState> | null>(null);
+export const Draft = createContext<
+  (ReturnType<typeof useDraftState> & { cloud?: boolean }) | null
+>(null);
 type Save = {
   status: "Loading" | "Saved" | "Save error" | "Recovery error";
   snapshot: string;

@@ -1,3 +1,4 @@
+import { useCloudMedia } from "../../features/invitation/media/cloud";
 import { useState, useRef, useEffect } from "react";
 import { MediaImage } from "../../features/invitation/media/MediaImage";
 import {
@@ -19,6 +20,7 @@ export function GalleryEditor({
   photos: Photos;
   change: (photos: Photos) => void;
 }) {
+  const cloud = useCloudMedia();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const generation = useRef(0);
@@ -50,13 +52,16 @@ export function GalleryEditor({
               : photos[index].alt,
         });
       }
-      if (token === generation.current)
+      if (token === generation.current) {
         change(
           index === undefined
             ? [...photos, ...added]
             : photos.with(index, added[0]),
         );
-      else setError("The gallery changed. Please select the images again.");
+        if (cloud)
+          for (const [i, photo] of added.entries())
+            await cloud.upload(photo.src, files[i].name);
+      } else setError("The gallery changed. Please select the images again.");
     } catch (reason) {
       setError(
         reason instanceof Error && !(reason instanceof DOMException)
@@ -86,7 +91,10 @@ export function GalleryEditor({
         />
       </label>
       <p className="field-note">
-        JPEG, PNG or WebP · up to 5 MiB each. Images stay in this browser.
+        JPEG, PNG or WebP · up to 5 MiB each.{" "}
+        {cloud
+          ? "Private uploads. Manage retries in Invitation files."
+          : "Images stay in this browser."}
       </p>
       {busy && <p role="status">Saving images…</p>}
       {error && <p role="alert">{error}</p>}
@@ -94,6 +102,26 @@ export function GalleryEditor({
         <fieldset disabled={busy} key={i} className="photo-item">
           <legend>Photo {i + 1}</legend>
           <MediaImage {...photo} />
+          {cloud && photo.src.startsWith("local:") && (
+            <div>
+              {cloud.states[photo.src]?.status === "pending" ? (
+                <p role="status">
+                  Uploading {cloud.states[photo.src].percent}%
+                </p>
+              ) : cloud.states[photo.src]?.status === "ready" ? (
+                <p role="status">Private photo ready</p>
+              ) : (
+                <>
+                  <p role="alert">{cloud.states[photo.src]?.message}</p>
+                  <button onClick={() => cloud.upload(photo.src)}>
+                    {cloud.states[photo.src]
+                      ? "Retry photo"
+                      : "Upload device photo"}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <label>
             Image
             <select
@@ -103,7 +131,9 @@ export function GalleryEditor({
               }
             >
               {!artwork.some((a) => a.src === photo.src) && (
-                <option value={photo.src}>Local image</option>
+                <option value={photo.src}>
+                  {cloud ? "Project photo" : "Local image"}
+                </option>
               )}
               {artwork.map((a) => (
                 <option key={a.src} value={a.src}>

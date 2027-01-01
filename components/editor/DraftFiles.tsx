@@ -1,13 +1,14 @@
+import { MediaTransfers } from "../../features/invitation/media/cloud";
 import { useState } from "react";
 import { useDraft } from "./Draft";
 import { configurationSchema, parseImport } from "./persistence";
 
 export function SaveStatus() {
-  const { saveStatus, retrySave } = useDraft();
+  const { saveStatus, retrySave, cloud } = useDraft();
   return (
     <span role="status">
       {saveStatus}
-      {saveStatus.endsWith("error") && (
+      {!cloud && saveStatus.endsWith("error") && (
         <button type="button" onClick={retrySave}>
           {saveStatus === "Recovery error" ? "Replace draft" : "Retry"}
         </button>
@@ -57,6 +58,7 @@ export function DraftFiles() {
   return (
     <div className="draft-files">
       <h2>Invitation files</h2>
+      <MediaTransfers template={template} />
       <p className="field-note">
         JSON exports contain the current invitation configuration. Local image
         files are not included. On another device, replace missing images.

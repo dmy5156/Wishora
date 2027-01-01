@@ -1,4 +1,5 @@
 "use client";
+import { useDraft } from "../../components/editor/Draft";
 import { SaveStatus, DraftFiles } from "../../components/editor/DraftFiles";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -15,6 +16,7 @@ import type { Section } from "../../features/invitation/schemas/template";
 import "./studio.css";
 
 export default function Studio() {
+  const { cloud } = useDraft();
   const {
     title,
     selected,
@@ -62,9 +64,13 @@ export default function Studio() {
       }}
     >
       <header className="toolbar">
-        <Link href="/" aria-label="Back to home">
+        <Link
+          href={cloud ? "/dashboard" : "/"}
+          prefetch={false}
+          aria-label={cloud ? "Back to dashboard" : "Back to home"}
+        >
           <Icon name="back" />
-          <span>Wishora</span>
+          <span>{cloud ? "Dashboard" : "Wishora"}</span>
         </Link>
         <div className="project">
           <input
