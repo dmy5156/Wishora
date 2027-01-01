@@ -147,7 +147,6 @@ h3 {
   transform: translateY(-5px);
 }
 .paper {
-  background: url(/stationery.webp) 0% center/304% 100%;
   border-radius: 12px;
   box-shadow: 0 6px 22px #493a2417;
   min-height: 135cqw;
@@ -165,24 +164,17 @@ h3 {
   container-type: inline-size;
   min-width: 0;
 }
-.style1 {
-  background-position: 50% center;
-  color: #fbe5af;
-}
-.style2 {
-  background-position: 100% center;
-  color: #193853;
+.paper[data-layout="top"] {
   padding: 14cqw 10% 52cqw;
 }
 .paper h3 {
+  font-family: inherit;
   font-size: 12cqw;
   margin: 4cqw 0;
   font-style: italic;
 }
 .paper small {
-  font:
-    600 3cqw "DM Sans Variable",
-    sans-serif;
+  font: 600 3cqw var(--heading-font);
   letter-spacing: 0.24em;
 }
 .paper strong {
@@ -243,19 +235,10 @@ textarea {
 }
 @media (prefers-reduced-motion: no-preference) {
   .animated {
-    animation: reveal 0.85s ease-out both;
+    animation: reveal var(--duration) ease-out both;
   }
-  .animated .paper div > * {
-    animation: rise 0.85s 0.4s backwards;
-  }
-  .animated .paper h3 {
-    animation-delay: 0.7s;
-  }
-  .animated .paper p {
-    animation-delay: 1s;
-  }
-  .animated .paper strong {
-    animation-delay: 1.3s;
+  .animated > div > * {
+    animation: rise var(--duration) backwards;
   }
   @keyframes reveal {
     from {
@@ -335,13 +318,64 @@ textarea {
     padding-top: 32px;
   }
 }
-.style0 p:last-child {
-  max-width: 60cqw;
+.paper .venue {
+  max-width: var(--venue-width);
   margin-inline: auto;
 }
 @media (min-width: 768px) and (max-width: 1050px) {
   .design > div {
     flex-direction: column;
     gap: 8px;
+  }
+}
+.paper .couple {
+  border: 0;
+}
+.paper [data-variant="script"] {
+  font-style: italic;
+  letter-spacing: 0.035em;
+}
+.paper [data-variant="framed"] {
+  border: 1px solid currentColor;
+  padding: 3cqw;
+  margin-block: 4cqw;
+  border-radius: 6px;
+}
+.paper .envelope {
+  display: grid;
+  justify-items: center;
+  gap: 3cqw;
+  margin: auto;
+  font-family: inherit;
+}
+.paper .photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2cqw;
+  margin-block: 5cqw;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.paper .story {
+  text-align: left;
+  border-inline-start: 1px solid;
+  padding-inline-start: 4cqw;
+  margin-block: 6cqw;
+}
+.story li + li {
+  margin-top: 4cqw;
+}
+.paper [role="timer"] {
+  font-variant-numeric: tabular-nums;
+  margin-block: 4cqw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper * {
+    transition: none;
+    animation: none;
   }
 }

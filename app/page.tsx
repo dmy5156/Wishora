@@ -1,16 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Invitation } from "../features/invitation/engine/renderer";
+import { registry } from "../features/invitation/templates/registry";
+import { useEditor } from "../components/editor/useEditor";
 
-const templates = ["Blush Garden", "Evergreen", "Amalfi Coast"];
-const sample = {
-  first: "Olivia",
-  second: "James",
-  date: "2027-06-12",
-  venue: "Villa Balbianello, Lake Como",
-  message:
-    "Together with our families, we invite you to celebrate our wedding.",
-};
+import { Arrow } from "../components/ui/Arrow";
+
 const fields = {
   first: "First partner’s name",
   second: "Second partner’s name",
@@ -19,58 +14,18 @@ const fields = {
   message: "Invitation message",
 } as const;
 
-function Arrow() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      aria-hidden
-    >
-      <path d="M3 12h17m-7-7 7 7-7 7" />
-    </svg>
-  );
-}
-
-function Invitation({ index, data }: { index: number; data: typeof sample }) {
-  return (
-    <article className={"paper style" + index}>
-      <div>
-        <small>THE WEDDING OF</small>
-        <h3>
-          {data.first} <i>&amp;</i> {data.second}
-        </h3>
-        <p>{data.message}</p>
-        <strong>
-          {data.date &&
-            new Date(data.date + "T12:00:00").toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}
-        </strong>
-        <p>{data.venue}</p>
-      </div>
-    </article>
-  );
-}
-
 export default function Home() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<"edit" | "preview" | "help">("edit");
-  const [selected, select] = useState(0);
-  const [details, update] = useState(sample);
-  const [play, replay] = useState(0);
-  function open(view: typeof mode, index = 0) {
-    select(index);
-    setMode(view);
-    replay((n) => n + 1);
-    dialog.current?.showModal();
-    dialog.current?.scrollTo(0, 0);
-  }
+  const {
+    dialog,
+    mode,
+    selected,
+    template,
+    details,
+    play,
+    replay,
+    open,
+    update,
+  } = useEditor();
   return (
     <>
       <header id="home">
@@ -141,14 +96,14 @@ export default function Home() {
           <div className="ornament">♡</div>
           <h2>Choose your template</h2>
           <div className="grid md:grid-cols-3 gap-8 mt-8">
-            {templates.map((title, index) => (
-              <div key={title} className="design relative">
-                <Invitation index={index} data={sample} />
+            {registry.templates.map((item) => (
+              <div key={item.metadata.id} className="design relative">
+                <Invitation template={item} />
                 <div className="flex justify-between items-center mt-4">
-                  <h3>{title}</h3>
+                  <h3>{item.metadata.title}</h3>
                   <button
-                    aria-label={"Customize " + title}
-                    onClick={() => open("edit", index)}
+                    aria-label={"Customize " + item.metadata.title}
+                    onClick={() => open("edit", item.metadata.id)}
                     className="flex gap-2 items-center after:absolute after:inset-0"
                   >
                     Customize <Arrow />
@@ -161,7 +116,7 @@ export default function Home() {
       </main>
       <dialog
         ref={dialog}
-        aria-label={mode === "help" ? "How it works" : templates[selected]}
+        aria-label={mode === "help" ? "How it works" : template.metadata.title}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
@@ -199,7 +154,7 @@ export default function Home() {
                     open("preview", selected);
                   }}
                 >
-                  <h2>{templates[selected]}</h2>
+                  <h2>{template.metadata.title}</h2>
                   {(Object.keys(fields) as (keyof typeof fields)[]).map(
                     (key) => {
                       const props = {
@@ -208,7 +163,7 @@ export default function Home() {
                           e: React.ChangeEvent<
                             HTMLInputElement | HTMLTextAreaElement
                           >,
-                        ) => update({ ...details, [key]: e.target.value }),
+                        ) => update(key, e.target.value),
                       };
                       return (
                         <label key={key}>
@@ -232,15 +187,15 @@ export default function Home() {
                 </form>
               )}
               <div className="preview text-center">
-                <div
-                  className={mode === "preview" ? "animated" : ""}
+                <Invitation
                   key={play}
-                >
-                  <Invitation data={details} index={selected} />
-                </div>
+                  animate={mode === "preview"}
+                  template={template}
+                  data={details}
+                />
                 {mode === "preview" ? (
                   <div className="mt-5 flex justify-center gap-6 items-center">
-                    <button onClick={() => replay((n) => n + 1)}>Replay</button>
+                    <button onClick={replay}>Replay</button>
                     <button
                       className="primary"
                       onClick={() => open("edit", selected)}
