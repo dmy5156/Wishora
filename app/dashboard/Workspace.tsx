@@ -1,3 +1,6 @@
+import { Views } from "./Views";
+import { Suspense } from "react";
+import { createClient } from "../../lib/supabase/server";
 import { redirect } from "next/navigation";
 import {
   projectUrl,
@@ -42,12 +45,20 @@ export async function Workspace({
       : view === "drafts"
         ? drafts
         : rows;
+  const states = visible?.length
+    ? (
+        await (
+          await createClient()
+        ).rpc("my_publications", { targets: visible.map((row) => row.id) })
+      ).data
+    : [];
   return (
     <>
       {updated && <p role="status">Password updated.</p>}
       <Projects
         account={account}
         rows={visible}
+        publications={states ?? []}
         view={view}
         name={name}
         filters={filters}
@@ -100,6 +111,11 @@ export async function Workspace({
             </div>
           </div>
         </section>
+        {view === "overview" && (
+          <Suspense fallback={<p>Loading page views…</p>}>
+            <Views />
+          </Suspense>
+        )}
       </Projects>
     </>
   );

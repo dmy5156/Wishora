@@ -8,13 +8,8 @@ import {
 } from "../../features/invitation/schemas/template";
 import { registry } from "../../features/invitation/templates/registry";
 
-export const slugSchema = z
-  .string()
-  .trim()
-  .min(3)
-  .max(64)
-  .regex(/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/)
-  .toLowerCase();
+import { slugSchema } from "./slug";
+export { slugSchema };
 export const operation = z.strictObject({
   action: z.enum(["publish", "unpublish"]),
   slug: slugSchema,

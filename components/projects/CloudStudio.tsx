@@ -264,6 +264,7 @@ function Workspace({
         state,
         dispatch,
         cloud: true,
+        publication: { account, id, revision: base.revision },
         saveStatus: status,
         retrySave: () => setIssue(""),
       }}

@@ -1,4 +1,5 @@
 import "server-only";
+import sharp from "sharp";
 import { createHash } from "node:crypto";
 import {
   S3Client,
@@ -48,6 +49,33 @@ export function storage() {
   const ready = (a: Asset) => ({ Bucket, Key: a.object_key });
   return {
     quota: env.R2_USER_QUOTA_BYTES,
+    async guestImage(a: Asset, abortSignal: AbortSignal) {
+      const file = await s3.send(new GetObjectCommand(ready(a)), {
+        abortSignal,
+      });
+      if (!file.Body) throw new Error("Missing image");
+      try {
+        checkMetadata(a.size_bytes, a.mime_type, file);
+        const bytes = await file.Body.transformToByteArray();
+        if (bytes.length !== a.size_bytes) throw new Error("Incomplete image");
+        // Auto-orient before dropping EXIF, including camera and GPS data.
+        return await sharp(bytes, {
+          limitInputPixels: 40000000,
+          failOn: "warning",
+        })
+          .autoOrient()
+          .resize({
+            width: 2048,
+            height: 2048,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 88 })
+          .toBuffer();
+      } finally {
+        if ("destroy" in file.Body) file.Body.destroy();
+      }
+    },
     async checkReady(a: Asset) {
       const head = await s3.send(new HeadObjectCommand(ready(a)));
       checkMetadata(a.size_bytes, a.mime_type, head);

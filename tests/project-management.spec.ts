@@ -117,7 +117,10 @@ test("mock projects: create, private preview, rename, duplicate and confirmed de
     timeout: 10000,
   });
   await card.getByText("Duplicate").click();
-  await expect(page.getByLabel("Project title")).toHaveValue(name + " (copy)");
+  await expect(page).toHaveURL(/\/studio\/[^/]+$/, { timeout: 15000 });
+  await expect(page.getByLabel("Project title", { exact: true })).toHaveValue(
+    name + " (copy)",
+  );
   await page.goto("/dashboard/projects");
   const copy = page
     .getByRole("link", { name: name + " (copy)", exact: true })
@@ -129,7 +132,12 @@ test("mock projects: create, private preview, rename, duplicate and confirmed de
   await copy.getByText("Delete").click();
   await expect(copy).toHaveCount(0);
   await card.getByRole("link", { name: "Edit " + name }).click();
-  await expect(page.getByLabel("Project title")).toHaveValue(name);
+  await expect(page).toHaveURL(new URL(path, page.url()).href, {
+    timeout: 15000,
+  });
+  await expect(page.getByLabel("Project title", { exact: true })).toHaveValue(
+    name,
+  );
 });
 test("mock projects: another account cannot load, rename, copy or delete an invitation", async ({
   page,

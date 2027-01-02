@@ -99,6 +99,34 @@ try {
   console.log(
     "Concurrent case-insensitive slug claim: one winner, one conflict, no partial version",
   );
+  // Hold the first insert uncommitted so the second writer must wait on it.
+  for (const client of [first, second])
+    await client.query(
+      "begin; set local role service_role; set local statement_timeout='10s'",
+    );
+  const record = (client) =>
+    client.query("select public.record_invitation_view($1)", [slug]);
+  await record(first);
+  const waiting = record(second);
+  blocked = false;
+  for (let i = 0; i < 100 && !blocked; i++) {
+    const result = await admin.query(
+      "select $1=any(pg_blocking_pids($2)) as blocked",
+      [first.processID, second.processID],
+    );
+    blocked = result.rows[0].blocked;
+    if (!blocked) await delay(20);
+  }
+  assert(blocked);
+  await first.query("commit");
+  await waiting;
+  await second.query("commit");
+  const counts = await admin.query(
+    "select sum(d.views)::int as total from wishora_private.invitation_views d join public.publications p on p.id=d.publication_id where p.slug=$1",
+    [slug],
+  );
+  assert.equal(counts.rows[0].total, 2);
+  console.log("Two overlapping invitation view writes counted exactly twice");
 } finally {
   await Promise.allSettled([first.end(), second.end()]);
   try {

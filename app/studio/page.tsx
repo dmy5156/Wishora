@@ -1,4 +1,5 @@
 "use client";
+import { StudioPublish } from "../../components/projects/Publish";
 import { useDraft } from "../../components/editor/Draft";
 import { SaveStatus, DraftFiles } from "../../components/editor/DraftFiles";
 import Link from "next/link";
@@ -121,6 +122,7 @@ export default function Studio() {
           <Icon name="play" />
           Preview
         </button>
+        <StudioPublish />
       </header>
       <aside tabIndex={-1} id="sections" aria-label="Templates and sections">
         <h2>Templates</h2>

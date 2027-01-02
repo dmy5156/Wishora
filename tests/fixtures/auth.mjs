@@ -24,6 +24,9 @@ const templates = ["20270101140100_registry", "20270102010000_occasions"]
   });
 import { createServer } from "node:http";
 const projects = new Map();
+const releases = new Map();
+const views = new Map();
+const publications = new Map();
 let libraryConfig;
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -73,6 +76,89 @@ createServer(async (req, res) => {
   }
   const callback = "http://localhost:3100/auth/callback";
   switch (url.pathname) {
+    case "/fixtures/release":
+      releases.set(data.slug, data.release);
+      return send({});
+    case "/fixtures/views":
+      return send(views.get(data.slug) ?? 0);
+    case "/rest/v1/rpc/record_invitation_view":
+      if (req.headers.apikey !== "sb_secret_test_only") break;
+      if (releases.get(data.requested_slug))
+        views.set(
+          data.requested_slug,
+          (views.get(data.requested_slug) ?? 0) + 1,
+        );
+      return send(null);
+    case "/rest/v1/rpc/my_invitation_views":
+      if (!valid) break;
+      return send([]);
+    case "/rest/v1/rpc/my_publications":
+      if (!valid) break;
+      return send(
+        data.targets.flatMap((id) => {
+          const release = publications.get(id);
+          return release &&
+            projects.get(id)?.owner_id === (account?.user.id ?? user.id)
+            ? [
+                {
+                  project_id: id,
+                  status: release.state.status,
+                  revision: release.state.revision,
+                },
+              ]
+            : [];
+        }),
+      );
+    case "/rest/v1/rpc/publication_review":
+    case "/rest/v1/rpc/publication_state":
+    case "/rest/v1/rpc/change_publication": {
+      const draft = projects.get(data.target);
+      if (
+        req.headers.apikey !== "sb_secret_test_only" ||
+        !draft ||
+        draft.owner_id !== data.actor
+      )
+        break;
+      const release = publications.get(data.target) ?? {
+        state: { status: "never", generation: 0 },
+        history: [],
+      };
+      if (data.candidate)
+        return send({
+          available:
+            data.candidate !== "admin" && !releases.has(data.candidate),
+        });
+      if (url.pathname.endsWith("_review")) return send(release);
+      if (!data.command) return send(release.state);
+      const { action, slug, expectedGeneration, expectedRevision } =
+        data.command;
+      if (
+        expectedGeneration !== release.state.generation ||
+        expectedRevision !== draft.revision ||
+        (releases.has(slug) && release.state.slug !== slug)
+      )
+        return send({ code: "23505" }, 409);
+      const live = action === "publish";
+      if (live) {
+        release.history.unshift({
+          version: release.history.length + 1,
+          revision: draft.revision,
+          created: new Date().toISOString(),
+        });
+        releases.set(slug, { config: data.snapshot, media: [] });
+      } else releases.set(slug, null);
+      release.state = {
+        slug,
+        status: live ? "published" : "unpublished",
+        generation: expectedGeneration + 1,
+        version: live ? release.history.length : null,
+        revision: live ? draft.revision : null,
+      };
+      publications.set(data.target, release);
+      return send(release.state);
+    }
+    case "/rest/v1/rpc/read_publication":
+      return send(releases.get(data.requested_slug) ?? null);
     case "/fixtures/library":
       libraryConfig = data;
       return send({});

@@ -157,16 +157,20 @@ export function ProjectMedia({
   );
 }
 
-export function MediaTransfers({ template }: { template: Template }) {
-  const cloud = useCloudMedia();
-  if (!cloud) return null;
-  const refs = Array.from(
+export function mediaReferences(template: Template) {
+  return Array.from(
     new Set(
       [template.content, ...template.sections.map((s) => s.overrides)]
         .flatMap((c) => c?.photos?.map((p) => p.src) ?? [])
         .filter((src) => src.startsWith("local:")),
     ),
   );
+}
+
+export function MediaTransfers({ template }: { template: Template }) {
+  const cloud = useCloudMedia();
+  if (!cloud) return null;
+  const refs = mediaReferences(template);
   if (!refs.length) return null;
   const failed = refs.filter((src) => cloud.states[src]?.status === "failed");
   const pending = refs.filter((src) => cloud.states[src]?.status === "pending");

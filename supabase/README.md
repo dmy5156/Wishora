@@ -50,7 +50,11 @@ guide](../README.md#private-cloudflare-r2-storage).
 
 ## Publication foundation
 
-Apply `20270104000000_publications.sql` after the media library migration. Restart or refresh PostgREST's schema cache after applying migrations. Keep the bucket private. Publishing requires the existing server secret and, for uploaded photos, working R2 credentials. The public HTTP reader calls a server-only RPC. Neither browser role has table access or permission to invoke the publication RPCs.
+Apply `20270104000000_publications.sql` after the media library migration. Restart or refresh PostgREST's schema cache after applying migrations. Keep the bucket private. Publishing requires the existing server secret and, for uploaded photos, working R2 credentials. The public HTTP reader calls a server-only RPC. Neither browser role can access the publication tables or invoke the publishing RPCs. After the media delivery migration, apply `20270106000000_publishing_controls.sql`. The dashboard uses `my_publications` with the signed-in user's session. This function exposes only the caller's project IDs, publication states and live revision numbers.
+
+Studio waits for cloud autosave and photo verification. The dashboard publishes the listed saved revision and checks for pending recovery on this device. Unsaved edits on another device are outside this check. Open Publish to review saved revision, address and version history. Anonymous users must sign in and copy their local draft to the cloud. Device photos must also be uploaded.
+
+The owner-only review at `GET /api/publications?review=1&projectId=<uuid>` returns readiness, current state and version metadata without historical content. Adding `&candidate=<slug>` checks availability only. An available address is never reserved by checking it. The publishing transaction still checks ownership, revision, generation, media membership and slug uniqueness. Unpublishing preserves the address and release history.
 
 ### Owner contract
 
@@ -71,13 +75,21 @@ Success returns a receipt with slug, status, generation, active version and sour
 
 ### Guest contract and retention
 
-`GET /api/publications/<slug>` returns only the active configuration and approved manifest. Unknown and unpublished slugs return 404. Published URLs are public and guessable. No guest authentication, link secrecy, invitation page, media delivery endpoint or payments are provided by this foundation. Responses specify private no-store, no-referrer and noindex. A recipient can keep a copy of already downloaded data.
+`GET /api/publications/<slug>` returns only the active configuration and approved manifest. Unknown and unpublished slugs return 404. The guest page at `/i/<slug>` reads the same validated snapshot on every request. Anyone with the link can open it. A guessable slug, the envelope and noindex directives provide no password protection. Shared previews can retain published names and the occasion after unpublishing. Responses specify private no-store, no-referrer and noindex. A recipient can keep a copy of already downloaded data.
 
-The guest configuration has no shared draft content. Each visible section has an allowlisted set of effective fields under `overrides`. Uploaded photo sources use `media:<opaque UUID>` handles tied to one release, never device references. A future guest renderer must resolve only those handles and must never fall back to IndexedDB. Recheck active membership on every future media request. Review EXIF stripping before serving original photos. Public bundled artwork remains available by its local path.
+The guest configuration has no shared draft content. Each visible section has an allowlisted set of effective fields under `overrides`. Uploaded photo sources use `media:<opaque UUID>` handles tied to one release, never device references. Wrap the guest renderer with `PublishedMediaProvider` from `features/invitation/media/MediaImage.tsx` and pass the canonical lowercase slug. Uploaded photos then use credential-free requests with loading, missing-image and retry states. They never fall back to the editor or IndexedDB. Public bundled artwork remains available by its local path.
 
 All device references in the saved configuration, including hidden overrides, must resolve to verified ready assets in the same project. The server checks object metadata before publication. The database locks and rechecks the exact approved IDs in the publication transaction. External storage and PostgreSQL do not share a transaction. External deletion can still break a photo after validation.
 
 Publication versions are independent of the latest 20 draft checkpoints. Retained versions, including unpublished ones, pin their approved assets and continue to count toward storage. Include publication_media in every maintenance inventory. An active project must be unpublished before deletion. Explicit deletion of an unpublished project cascades its history, manifest and receipts and releases its slug. Storage orphan reconciliation still applies. No automatic release pruning is performed.
+
+### Guest image delivery and revocation
+
+Apply `20270105000000_publication_delivery.sql` after the publications migration. Keep R2 private with public bucket access disabled. The only new server permission is a service-role RPC. Never expose its result to a browser.
+
+`GET /api/publications/<slug>/media/<handle>` takes the UUID from the active manifest. A single database query checks the active version, project, ready asset and approved metadata on every request. Invalid or inactive associations return an empty 404. Infrastructure failures return an empty 503. The server checks storage metadata and produces an auto-oriented WebP up to 2048 pixels on the longest edge with embedded metadata removed. Manifest size and MIME type describe the approved source. Delivery buffers up to 5 MiB of input and incurs decoding and encoding costs on each request.
+
+All image responses use private no-store. Next image optimization is disabled to prevent cached derivatives. Do not cache this path in a reverse proxy or service worker. Unpublishing blocks new authorizations after commit. Republish rotates handles even for reused photos. Refresh the manifest to obtain new handles. Retrying an old URL cannot restore access. Requests already authorized may finish and previously displayed images, downloads and screenshots cannot be recalled. Image controls do not hide identifying details visible in photos.
 
 ### Local verification
 
@@ -90,3 +102,15 @@ done
 npm install --prefix /tmp/wishora-db-tests pg@8
 NODE_PATH=/tmp/wishora-db-tests/node_modules node supabase/tests/slug-race.mjs
 ```
+
+### Invitation sharing
+
+Set `SITE_URL` to the canonical HTTPS origin without a path, credentials or query. Local testing allows HTTP on loopback. The server supplies this origin for public links, social metadata and QR codes. Sharing is unavailable with missing or invalid configuration. The dashboard and Studio offer sharing only for an active publication. Message edits are temporary and never update the published snapshot. Opening WhatsApp passes the selected text and link to WhatsApp for review. Native sharing opens the device chooser. Neither sends automatically. QR downloads are generated in the browser. Existing codes point to the same slug after republishing and stop opening a live page while unpublished.
+
+### Invitation page views
+
+Apply `20270107000000_invitation_views.sql` after the publishing controls migration. The dashboard shows approximate page views. These are **not unique guest counts**. A reload or an owner opening the public URL can count again. The seven-day and thirty-day windows include the current UTC calendar day and the preceding six or twenty-nine days.
+
+Only the visible public page makes a best-effort same-origin POST. Studio, marketplace previews, media, metadata and API reads do not record visits. No tracking scripts, cookies, IP addresses, fingerprints, referrers or guest identifiers are needed for analytics. The app keeps one private row per publication per UTC day with a counter, first and last timestamps and the current minute's count. Republish and unpublish preserve totals. Deleting the unpublished project cascades to its counters. Only the authenticated owner's dashboard can read summaries. Review hosting access log retention separately.
+
+The browser omits credentials and sends no payload. The route requires same-origin fetch metadata and a custom header and always responds with an empty 204. Each worker admits up to 120 requests per slug and 2,400 overall per minute. PostgreSQL caps increments at 120 per publication per UTC minute across workers. These anonymous limits can undercount busy periods. Automated clients can still simulate visits. Blocked JavaScript, missing browser headers and failed requests can also lower counts. Writes never block rendering and failed requests are not retried.

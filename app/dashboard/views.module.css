@@ -1,0 +1,53 @@
+.panel {
+  background: #f0f4ed;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 26px);
+  margin: -12px 0 32px;
+}
+.summary,
+.panel dl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.panel h2 {
+  font-size: 30px;
+  font-weight: 600;
+}
+.panel p,
+.panel dt {
+  font-size: 13px;
+  color: #52645a;
+  margin-top: 5px;
+}
+.panel dl {
+  gap: clamp(12px, 4vw, 56px);
+}
+.panel dd {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.panel summary {
+  cursor: pointer;
+  margin-top: 14px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.row {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .panel dl {
+    width: 100%;
+  }
+  .panel dt {
+    font-size: 12px;
+  }
+}

@@ -112,6 +112,8 @@ test("single-honoree fields, reduced motion and switching preserve local edits",
   await expect(page.locator(".workbench h3")).toHaveText("Noor");
   await expect(page.locator(".history [role=status]")).toHaveText("Saved");
   await page.reload();
+  // Wait for local draft restoration before switching.
+  await expect(page.locator(".workbench h3")).toHaveText("Noor");
   if (mobile) await button("Sections").click();
   await button("Birthday Bloom").click();
   await expect(page.locator(".workbench h3")).toHaveText("Morgan");

@@ -41,7 +41,7 @@ export async function POST(request: Request) {
         .eq("id", input.id)
         .eq("revision", input.revision)
         .select("id");
-      if (error) return fail(503);
+      if (error) return fail(error.code === "23503" ? 423 : 503);
       return data.length === 1 ? Response.json({ deleted: true }) : fail(409);
     }
     let save;

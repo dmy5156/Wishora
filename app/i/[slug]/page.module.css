@@ -1,0 +1,25 @@
+.guest {
+  min-height: 100svh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  background: radial-gradient(ellipse at top, #fffdf8, #ede8dd);
+  padding: clamp(12px, 4vw, 48px) clamp(8px, 3vw, 32px);
+}
+.sheet {
+  width: min(100%, 540px);
+  min-width: 0;
+  container-type: inline-size;
+}
+.sheet article > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.sheet button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+.sheet button {
+  min-height: 44px;
+  cursor: pointer;
+}

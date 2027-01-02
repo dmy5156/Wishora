@@ -1,4 +1,5 @@
 "use client";
+import { useSelectedLayoutSegment } from "next/navigation";
 import {
   createContext,
   useContext,
@@ -12,7 +13,11 @@ import { editorReducer, initialEditor } from "./state";
 import { draftKey, encodeDraft, decodeDraft } from "./persistence";
 
 export const Draft = createContext<
-  (ReturnType<typeof useDraftState> & { cloud?: boolean }) | null
+  | (ReturnType<typeof useDraftState> & {
+      cloud?: boolean;
+      publication?: { account: string; id: string; revision: number };
+    })
+  | null
 >(null);
 type Save = {
   status: "Loading" | "Saved" | "Save error" | "Recovery error";
@@ -108,6 +113,10 @@ function useDraftState() {
   };
 }
 export function DraftProvider({ children }: { children: ReactNode }) {
+  const segment = useSelectedLayoutSegment();
+  return segment === "i" ? children : <LocalDraft>{children}</LocalDraft>;
+}
+function LocalDraft({ children }: { children: ReactNode }) {
   const draft = useDraftState();
   return <Draft.Provider value={draft}>{children}</Draft.Provider>;
 }

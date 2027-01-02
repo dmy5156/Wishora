@@ -1,5 +1,6 @@
 "use client";
 import type { ProjectQuery } from "../../lib/supabase/project-query";
+import { Publish } from "./Publish";
 import { ProjectDialog, type DialogState } from "./ProjectDialog";
 import { LibraryTools, Pagination } from "./LibraryTools";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,7 @@ function Artwork({ id, label }: { id: string; label: string }) {
 export function Projects({
   account,
   rows,
+  publications,
   filters,
   matches,
   name,
@@ -49,12 +51,18 @@ export function Projects({
   view: "overview" | "projects" | "drafts";
   children: React.ReactNode;
   rows: Summary[] | null;
+  publications: {
+    project_id: string;
+    status: string;
+    revision: number | null;
+  }[];
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const locked = useRef(false);
   const filtered = filters && (filters.q || filters.status || filters.occasion);
 
+  const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [local, setLocal] = useState("");
@@ -63,6 +71,7 @@ export function Projects({
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      setHydrated(true);
       try {
         const raw = localStorage.getItem(draftKey);
         if (raw) {
@@ -134,7 +143,7 @@ export function Projects({
           }}
         />
       )}
-      <fieldset className="dash-content" disabled={pending}>
+      <fieldset className="dash-content" disabled={!hydrated || pending}>
         <legend className="sr-only">Invitation projects</legend>
         <section className={overview ? "dash-hero" : "dash-heading"}>
           <div>
@@ -258,13 +267,23 @@ export function Projects({
                 const { id, title, revision, template_id, status, updated_at } =
                   row;
                 const href = "/studio/" + id;
+                const release = publications.find((p) => p.project_id === id);
+                const live = release?.status === "published";
                 const design = registry.templates.find(
                   (t) => t.metadata.id === template_id,
                 );
                 return (
                   <article className="dash-card" key={id}>
                     <Artwork id={template_id} label={title} />
-                    <span className="dash-badge">{status}</span>
+                    <span className="dash-badge">
+                      {live
+                        ? release.revision === revision
+                          ? "Published"
+                          : "Published · Unpublished changes"
+                        : release
+                          ? "Unpublished"
+                          : status}
+                    </span>
                     <a href={href} className="dash-title">
                       {title}
                     </a>
@@ -314,6 +333,12 @@ export function Projects({
                       >
                         Duplicate
                       </button>
+                      <Publish
+                        project={{ account, id, revision }}
+                        title={title}
+                        dashboard
+                        published={live}
+                      />
                       <button
                         onClick={() => {
                           let warning = "";

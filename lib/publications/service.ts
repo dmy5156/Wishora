@@ -1,4 +1,5 @@
 import "server-only";
+import { siteOrigin } from "./sharing";
 import { z } from "zod";
 import { isDeepStrictEqual } from "node:util";
 import { createClient } from "../supabase/server";
@@ -6,7 +7,13 @@ import { serverWriter } from "../supabase/projects";
 import { readSupabaseEnv } from "../supabase/env";
 import { configurationSchema } from "../../components/editor/persistence";
 import { storage } from "../media/r2";
-import { change, guestResponse, operation, projectSnapshot } from "./snapshot";
+import {
+  slugSchema,
+  change,
+  guestResponse,
+  operation,
+  projectSnapshot,
+} from "./snapshot";
 import type { Json } from "../supabase/database.types";
 
 class Failure extends Error {
@@ -78,6 +85,58 @@ const state = z.strictObject({
   revision: z.int().nullish(),
   version: z.int().nullish(),
 });
+const review = z.strictObject({
+  state,
+  history: z.array(
+    z.strictObject({
+      version: z.int().positive(),
+      revision: z.int().positive(),
+      created: z.string(),
+    }),
+  ),
+});
+
+export async function publicationReview(
+  project: string,
+  candidate: string | null,
+) {
+  const { actor, target, writer, draft } = await authorizePublication(
+    z.uuid().parse(project),
+    "inspect",
+  );
+  const { data, error } = await writer.rpc("publication_review", {
+    actor,
+    target,
+    ...(candidate === null ? {} : { candidate: slugSchema.parse(candidate) }),
+  });
+  if (error) databaseFailure(error.code);
+  if (candidate !== null)
+    return z.strictObject({ available: z.boolean() }).parse(data);
+  let readiness = "";
+  try {
+    if (draft.status !== "draft")
+      readiness = "This project cannot be published.";
+    else await prepare(draft.config, actor, target, writer);
+  } catch (error) {
+    readiness =
+      error instanceof z.ZodError
+        ? "Check the configuration and enable at least one section in Studio."
+        : error instanceof Failure && error.status === 422
+          ? "Photo uploads incomplete. Finish uploads in Studio."
+          : "Photo verification unavailable. Retry before publishing.";
+  }
+  return {
+    ...review.parse(data),
+    origin: siteOrigin(process.env.SITE_URL),
+    revision: draft.revision,
+    readiness,
+  };
+}
+export type Review = z.infer<typeof review> & {
+  origin: string | null;
+  revision: number;
+  readiness: string;
+};
 export async function ownerState(project: string) {
   const { actor, target, writer } = await authorizePublication(
     z.uuid().parse(project),

@@ -884,3 +884,8 @@
   .dash-side nav[aria-label="Dashboard"] a { flex: 1 0 28%; }
   .dash-side nav[aria-label="Dashboard"] svg { display:none; }
 }
+
+.dash-actions {
+  flex-wrap: wrap;
+  column-gap: 10px;
+}

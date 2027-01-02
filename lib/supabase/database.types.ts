@@ -372,11 +372,28 @@ export type Database = {
         }
         Returns: Json
       }
+      my_invitation_views: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_publications: {
+        Args: { targets: string[] }
+        Returns: {
+          project_id: string
+          revision: number
+          status: string
+        }[]
+      }
+      publication_review: {
+        Args: { actor: string; candidate?: string; target: string }
+        Returns: Json
+      }
       publication_state: {
         Args: { actor: string; request_id?: string; target: string }
         Returns: Json
       }
       read_publication: { Args: { requested_slug: string }; Returns: Json }
+      record_invitation_view: {
+        Args: { requested_slug: string }
+        Returns: undefined
+      }
       remove_unused_media: {
         Args: { actor: string; asset: string; target: string }
         Returns: string
@@ -410,6 +427,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      resolve_publication_media: {
+        Args: { requested_handle: string; requested_slug: string }
+        Returns: Json
       }
       save_project: {
         Args: {
