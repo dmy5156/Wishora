@@ -48,6 +48,10 @@ export function storage() {
   const ready = (a: Asset) => ({ Bucket, Key: a.object_key });
   return {
     quota: env.R2_USER_QUOTA_BYTES,
+    async checkReady(a: Asset) {
+      const head = await s3.send(new HeadObjectCommand(ready(a)));
+      checkMetadata(a.size_bytes, a.mime_type, head);
+    },
     upload: (a: Asset) =>
       getSignedUrl(
         s3,

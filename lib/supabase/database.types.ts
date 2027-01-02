@@ -179,6 +179,137 @@ export type Database = {
           },
         ]
       }
+      publication_media: {
+        Row: {
+          handle: string
+          media_asset_id: string
+          mime_type: string
+          publication_version_id: string
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          handle: string
+          media_asset_id: string
+          mime_type: string
+          publication_version_id: string
+          size_bytes: number
+        }
+        Update: {
+          handle?: string
+          media_asset_id?: string
+          mime_type?: string
+          publication_version_id?: string
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_media_media_asset_id_fkey"
+            columns: ["media_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publication_media_publication_version_id_fkey"
+            columns: ["publication_version_id"]
+            isOneToOne: false
+            referencedRelation: "publication_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publication_versions: {
+        Row: {
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          publication_id: string
+          schema_version: number
+          source_project_revision: number
+          version_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          config: NonNullable<Json>
+          created_at?: string
+          id?: string
+          publication_id: string
+          schema_version: number
+          source_project_revision: number
+          version_number: number
+        }
+        Update: {
+          config?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          publication_id?: string
+          schema_version?: number
+          source_project_revision?: number
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publication_versions_publication_id_fkey"
+            columns: ["publication_id"]
+            isOneToOne: false
+            referencedRelation: "publications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publications: {
+        Row: {
+          active_version_id: string | null
+          first_published_at: string
+          generation: number
+          id: string
+          project_id: string
+          slug: string
+          status: string
+          unpublished_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_version_id?: string | null
+          first_published_at?: string
+          generation: number
+          id?: string
+          project_id: string
+          slug: string
+          status: string
+          unpublished_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active_version_id?: string | null
+          first_published_at?: string
+          generation?: number
+          id?: string
+          project_id?: string
+          slug?: string
+          status?: string
+          unpublished_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "active_belongs_to_publication"
+            columns: ["id", "active_version_id"]
+            isOneToOne: false
+            referencedRelation: "publication_versions"
+            referencedColumns: ["publication_id", "id"]
+          },
+          {
+            foreignKeyName: "publications_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       templates: {
         Row: {
           created_at: string
@@ -230,7 +361,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      remove_unused_media: { Args: { actor: string; target: string; asset: string }; Returns: string | null }
+      change_publication: {
+        Args: {
+          actor: string
+          approvals: Json
+          command: Json
+          request_id: string
+          snapshot: Json
+          target: string
+        }
+        Returns: Json
+      }
+      publication_state: {
+        Args: { actor: string; request_id?: string; target: string }
+        Returns: Json
+      }
+      read_publication: { Args: { requested_slug: string }; Returns: Json }
+      remove_unused_media: {
+        Args: { actor: string; asset: string; target: string }
+        Returns: string
+      }
       reserve_media: {
         Args: {
           actor: string
