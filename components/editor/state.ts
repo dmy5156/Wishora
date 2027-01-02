@@ -9,7 +9,11 @@ import {
 import { registry } from "../../features/invitation/templates/registry";
 
 export const historyLimit = 50;
-const defaultTitle = "Our wedding invitation";
+function defaultTitle(template: Template) {
+  return template.occasion === "wedding"
+    ? "Our wedding invitation"
+    : template.metadata.title;
+}
 export type Field =
   | "first"
   | "second"
@@ -28,7 +32,9 @@ type ExtraContent = Pick<
   "time" | "timeZone" | "photos" | "story" | "columns" | "showSeconds"
 >;
 type Layout = Pick<Template, "theme" | "sections"> &
-  Partial<Pick<Template, "animation" | "media">> & { templateTitle?: string };
+  Partial<Pick<Template, "animation" | "media" | "content">> & {
+    templateTitle?: string;
+  };
 export type DocumentState = {
   template: Template;
   title: string;
@@ -62,7 +68,12 @@ type Action =
 
 function defaults(id: string): DocumentState {
   const template = registry.get(id);
-  return { template, title: defaultTitle, active: "names", layouts: {} };
+  return {
+    template,
+    title: defaultTitle(template),
+    active: "names",
+    layouts: {},
+  };
 }
 export function initialEditor(id = "blush-garden"): EditorState {
   return { present: defaults(id), past: [], future: [] };
@@ -73,11 +84,12 @@ function equal(a: unknown, b: unknown) {
 export function isDirty({ present }: EditorState) {
   const { title, template, layouts } = present;
   return (
-    title !== defaultTitle ||
+    title !== defaultTitle(template) ||
     !equal(template, registry.get(template.metadata.id)) ||
     Object.entries(layouts).some(([id, layout]) => {
       const base = registry.get(id);
       return (
+        !equal(layout.content ?? base.content, base.content) ||
         !equal(layout.theme, base.theme) ||
         !equal(layout.sections, base.sections) ||
         !equal(layout.media ?? base.media, base.media) ||
@@ -157,13 +169,34 @@ export function editorReducer(state: EditorState, action: Action): EditorState {
         ...present.layouts,
         [template.metadata.id]: {
           sections,
+          content,
           theme: template.theme,
           media: template.media,
           animation: template.animation,
           templateTitle: template.metadata.title,
         },
       };
-      const { templateTitle, ...layout } = layouts[action.id] ?? {};
+      const {
+        templateTitle,
+        content: cached,
+        ...layout
+      } = layouts[action.id] ?? {};
+      const original = registry.get(template.metadata.id);
+      if (next.title === defaultTitle(original))
+        next.title = defaultTitle(base);
+      // Carry edits between compatible designs without copying sample text.
+      const changes =
+        template.occasion === base.occasion
+          ? Object.fromEntries(
+              Object.entries(content).filter(
+                ([key, value]) =>
+                  !equal(
+                    value,
+                    original.content[key as keyof InvitationContent],
+                  ),
+              ),
+            )
+          : {};
       next.template = {
         ...base,
         ...layout,
@@ -171,7 +204,7 @@ export function editorReducer(state: EditorState, action: Action): EditorState {
           ...base.metadata,
           title: templateTitle ?? base.metadata.title,
         },
-        content,
+        content: { ...(cached ?? base.content), ...changes },
       };
       list = next.template.sections;
       delete layouts[action.id];

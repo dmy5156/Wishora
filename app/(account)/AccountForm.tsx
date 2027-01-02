@@ -13,15 +13,18 @@ const copy = {
 export function AccountForm({
   mode,
   expired = false,
+  template,
 }: {
   mode: Mode;
   expired?: boolean;
+  template?: string;
 }) {
   const [state, submit, pending] = useActionState<Result, FormData>(
     authenticate.bind(null, mode),
     {},
   );
   const [title, label] = copy[mode];
+  const query = template ? "?template=" + template : "";
   const login = mode === "login";
   const logout = mode === "logout";
   return (
@@ -36,6 +39,7 @@ export function AccountForm({
         </p>
       )}
       <form action={submit} className="space-y-5" aria-busy={pending}>
+        {template && <input type="hidden" name="template" value={template} />}
         {!logout && mode !== "reset" && (
           <label className="block">
             Email address
@@ -82,9 +86,9 @@ export function AccountForm({
             <Link href="/forgot-password">Forgot password?</Link>
           )}
           {login ? (
-            <Link href="/register">Create account</Link>
+            <Link href={"/register" + query}>Create account</Link>
           ) : (
-            <Link href="/login">Back to sign in</Link>
+            <Link href={"/login" + query}>Back to sign in</Link>
           )}
         </div>
       )}

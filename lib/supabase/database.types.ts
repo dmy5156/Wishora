@@ -230,6 +230,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      remove_unused_media: { Args: { actor: string; target: string; asset: string }; Returns: string | null }
       reserve_media: {
         Args: {
           actor: string

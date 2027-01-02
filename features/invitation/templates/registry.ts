@@ -1,3 +1,10 @@
+import royalheritage from "./royal-heritage";
+import goldenvows from "./golden-vows";
+import birthdaybloom from "./birthday-bloom";
+import midnightcelebration from "./midnight-celebration";
+import foreverus from "./forever-us";
+import loveletter from "./love-letter";
+import littlemiracle from "./little-miracle";
 import blush from "./blush-garden";
 import evergreen from "./evergreen";
 import amalfi from "./amalfi-coast";
@@ -21,4 +28,15 @@ export function createRegistry(inputs: readonly unknown[]) {
   };
 }
 
-export const registry = createRegistry([blush, evergreen, amalfi]);
+export const registry = createRegistry([
+  blush,
+  evergreen,
+  amalfi,
+  royalheritage,
+  goldenvows,
+  birthdaybloom,
+  midnightcelebration,
+  foreverus,
+  loveletter,
+  littlemiracle,
+]);

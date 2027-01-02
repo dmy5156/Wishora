@@ -8,7 +8,18 @@ import { templateSchema } from "../features/invitation/schemas/template";
 const base = registry.get("blush-garden");
 
 test("registered designs survive JSON round trips and registry reordering", () => {
-  const ids = ["blush-garden", "evergreen", "amalfi-coast"];
+  const ids = [
+    "blush-garden",
+    "evergreen",
+    "amalfi-coast",
+    "royal-heritage",
+    "golden-vows",
+    "birthday-bloom",
+    "midnight-celebration",
+    "forever-us",
+    "love-letter",
+    "little-miracle",
+  ];
   const reversed = createRegistry([...registry.templates].reverse());
   expect(registry.templates.map((t) => t.metadata.id)).toEqual(ids);
   for (const id of ids) {
@@ -62,7 +73,7 @@ test("each design displays its artwork, live edits and configured animation", as
   page,
 }) => {
   await page.goto("/");
-  for (const template of registry.templates) {
+  for (const template of registry.templates.slice(0, 3)) {
     const { metadata, media, animation, sections } = template;
     await page
       .getByRole("button", { name: "Customize " + metadata.title })
@@ -92,5 +103,33 @@ test("each design displays its artwork, live edits and configured animation", as
         .map((section) => section.delayMs / 1000 + "s"),
     );
     await page.keyboard.press("Escape");
+  }
+});
+
+test("occasion-specific names and media are validated for the expanded registry", () => {
+  for (const template of registry.templates) {
+    const solo = ["birthday", "baby-shower"].includes(template.occasion);
+    const second = solo ? "Unexpected" : undefined;
+    expect(
+      templateSchema.safeParse({
+        ...template,
+        content: { ...template.content, second },
+      }).success,
+    ).toBe(false);
+    if (solo)
+      expect(
+        templateSchema.safeParse({
+          ...template,
+          sections: [
+            { ...template.sections[0], overrides: { second: "Hidden" } },
+          ],
+        }).success,
+      ).toBe(false);
+    expect(
+      templateSchema.safeParse({
+        ...template,
+        media: { ...template.media, background: "/untrusted.svg" },
+      }).success,
+    ).toBe(false);
   }
 });

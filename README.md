@@ -148,11 +148,28 @@ accepted. The browser uploads to a staging key. The server checks metadata,
 reads the matching ETag, decodes the raster and writes verified bytes to a
 different private key. The browser never receives a permanent write URL.
 
+### Customer library and settings
+
+Apply migrations through `20270103000000_library.sql` before deploying.
+The authenticated library at `/dashboard/media` reads safe metadata under
+RLS. Preview requests recheck ownership and stream verified images through
+the app. The server renews expired read signatures once. A failed upload
+can be retried from the browser holding the original IndexedDB blob.
+A fresh reservation enforces quota and file verification.
+
+Explicit removal locks the project and checks both live and retained JSON
+before releasing an object. Pending attempts and the first 24 hours are
+protected. Offline edits cannot be checked. After the database removes a
+row, the application deletes its unique object. If storage is unavailable
+during that step, reconcile the reported asset ID using the procedure below.
+
+At `/dashboard/settings`, Supabase verifies the current password before a
+change. Profile edits use the signed-in account’s existing update policy.
+
 ### Orphan cleanup
 
 Removing a gallery entry only changes the configuration. Undo, other sections
-and retained versions may still need the object. Cleanup of permanent keys is
-deliberately manual. Use a privileged maintenance window with writes paused.
+and retained versions may still need the object. Bulk orphan cleanup remains manual. Use a privileged maintenance window with writes paused.
 Back up the database and inventory the dedicated bucket. Exclude pending
 attempts and recent objects, allowing at least 24 hours for delayed operations.
 For every candidate match `media_assets.object_key` to the inventory and check

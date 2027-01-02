@@ -8,7 +8,8 @@ export const projectInput = z
     config: templateSchema.refine(
       (config) =>
         registry.templates.some(
-          ({ metadata }) => metadata.id === config.metadata.id,
+          ({ metadata, occasion }) =>
+            metadata.id === config.metadata.id && occasion === config.occasion,
         ),
       "Unknown template",
     ),

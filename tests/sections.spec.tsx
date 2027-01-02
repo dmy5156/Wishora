@@ -98,7 +98,7 @@ test("reduced motion, edits and visible sections survive template switching", as
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  for (const template of registry.templates) {
+  for (const template of registry.templates.slice(0,3)) {
     await page
       .getByRole("button", { name: "Customize " + template.metadata.title })
       .click();

@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import {
   S3Client,
   GetObjectCommand,
@@ -8,6 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { z } from "zod";
+import { quotaBytes } from "./quota";
 import { checkMetadata, decodeUpload } from "./image";
 
 const settings = z.object({
@@ -22,7 +24,7 @@ const settings = z.object({
   R2_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/),
   R2_ACCESS_KEY_ID: z.string().min(1),
   R2_SECRET_ACCESS_KEY: z.string().min(1),
-  R2_USER_QUOTA_BYTES: z.coerce.number().int().positive().default(104857600),
+  R2_USER_QUOTA_BYTES: quotaBytes,
 });
 type Asset = { object_key: string; size_bytes: number; mime_type: string };
 export function storage() {
@@ -38,7 +40,11 @@ export function storage() {
       secretAccessKey: env.R2_SECRET_ACCESS_KEY,
     },
   });
-  const staging = (a: Asset) => ({ Bucket, Key: "pending/" + a.object_key });
+  // Signed PUTs may reveal the staging path, never the permanent object key.
+  const staging = (a: Asset) => ({
+    Bucket,
+    Key: "pending/" + createHash("sha256").update(a.object_key).digest("hex"),
+  });
   const ready = (a: Asset) => ({ Bucket, Key: a.object_key });
   return {
     quota: env.R2_USER_QUOTA_BYTES,
@@ -57,6 +63,11 @@ export function storage() {
       ),
     download: (a: Asset) =>
       getSignedUrl(s3, new GetObjectCommand(ready(a)), { expiresIn: 120 }),
+    remove: (Key: string) => s3.send(new DeleteObjectCommand({ Bucket, Key })),
+    stage: (a: Asset, Body: Uint8Array) =>
+      s3.send(
+        new PutObjectCommand({ ...staging(a), Body, ContentType: a.mime_type }),
+      ),
     removePending: (a: Asset) => s3.send(new DeleteObjectCommand(staging(a))),
     async verify(a: Asset) {
       const head = await s3.send(new HeadObjectCommand(staging(a)));

@@ -32,6 +32,7 @@ test.describe("Supabase Auth HTTP mock", () => {
     );
     await credentials(page);
     await expect(page).toHaveURL("http://localhost:3100/dashboard");
+    await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByText(/Signed in as/)).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
@@ -46,7 +47,7 @@ test.describe("Supabase Auth HTTP mock", () => {
     await page.goto("/register");
     await credentials(page);
     await expect(page.getByRole("status")).toContainText("verification link");
-    await page.goto("/auth/callback?code=valid&next=https://example.org");
+    await page.goto("/auth/callback?code=valid&template=//example.org&next=https://example.org");
     await expect(page).toHaveURL("http://localhost:3100/dashboard");
   });
   test("recovery link opens a validated password reset", async ({ page }) => {

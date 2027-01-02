@@ -564,3 +564,4 @@
   padding: 2px 5px;
   margin-left: 4px;
 }
+.studio .samples {max-height:235px;overflow-y:auto;padding:4px;scroll-padding:4px;}

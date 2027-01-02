@@ -1,4 +1,5 @@
 "use server";
+import { selection } from "../../lib/supabase/selection";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { readSupabaseEnv } from "../../lib/supabase/env";
@@ -24,7 +25,8 @@ export async function authenticate(
   const failed = {
     error: "We couldn’t complete that request. Please try again.",
   };
-  let destination = "/dashboard";
+  const template = selection(form.get("template"));
+  let destination = template ? "/templates/" + template : "/dashboard";
   try {
     if (mode === "logout") {
       const { error } = await auth.signOut({ scope: "local" });
@@ -61,7 +63,10 @@ export async function authenticate(
           const { data, error } = await auth.signUp({
             email,
             password,
-            options: { emailRedirectTo },
+            options: {
+              emailRedirectTo:
+                emailRedirectTo + (template ? "?template=" + template : ""),
+            },
           });
           if (error)
             return {

@@ -48,7 +48,7 @@ export function GalleryEditor({
           src,
           alt:
             index === undefined
-              ? "Wedding photo " + (photos.length + added.length + 1)
+              ? "Invitation photo " + (photos.length + added.length + 1)
               : photos[index].alt,
         });
       }

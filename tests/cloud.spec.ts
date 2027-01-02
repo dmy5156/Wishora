@@ -63,7 +63,12 @@ test("cloud mock: create, debounce rename and edits, reload, duplicate and delet
   await page.goto("/dashboard");
   const copy = page.getByRole("link", { name: name + " (copy)" });
   page.once("dialog", (d) => d.accept());
+  // Wait for the post-delete dashboard reload before asserting on its links.
+  const refreshed = page.waitForEvent("framenavigated", {
+    predicate: (frame) => frame === page.mainFrame(),
+  });
   await copy.locator("..").getByText("Delete").click();
+  await refreshed;
   await expect(copy).toHaveCount(0);
   await expect(row).toBeVisible();
 });

@@ -87,7 +87,7 @@ export function ProjectMedia({
         const { url } = await api({ account, project }, src, "resolve");
         const response = await fetch(url, {
           cache: "no-store",
-          credentials: "omit",
+          credentials: "same-origin",
           referrerPolicy: "no-referrer",
           signal: AbortSignal.timeout(30000),
         });

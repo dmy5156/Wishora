@@ -1,3 +1,4 @@
+import { occasions } from "../schemas/occasions";
 import { eventTarget } from "../engine/eventTime";
 import { useEffect, useState, useMemo } from "react";
 import type { SectionProps } from "../types";
@@ -16,7 +17,7 @@ export function remaining(target: number, now: number) {
   );
 }
 
-export function Countdown({ attrs, data }: SectionProps) {
+export function Countdown({ attrs, data, occasion = "wedding" }: SectionProps) {
   const { date, time, timeZone } = data;
   const target = useMemo(
     () => eventTarget({ date, time, timeZone }),
@@ -36,7 +37,11 @@ export function Countdown({ attrs, data }: SectionProps) {
   }, [target]);
   if (target === null) return null;
   return (
-    <p {...attrs} role={attrs.role ?? "timer"} aria-label="Wedding countdown">
+    <p
+      {...attrs}
+      role={attrs.role ?? "timer"}
+      aria-label={occasions[occasion] + " countdown"}
+    >
       {now === null
         ? "…"
         : data.showSeconds === false

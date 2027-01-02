@@ -1,3 +1,7 @@
+import {
+  singleName,
+  type Occasion,
+} from "../../features/invitation/schemas/occasions";
 import { useState } from "react";
 import { ContentExtras } from "./ContentExtras";
 import { StyleControls, AnimationControls } from "./DesignControls";
@@ -21,10 +25,22 @@ const labels: Record<Field, string> = {
   closing: "Closing message",
 };
 export { controls } from "./controls";
-export function control(section: Section) {
-  return (
-    controls[section.kind] ?? { name: section.kind, icon: "layers", fields: [] }
-  );
+export function control(kind: Section["kind"], occasion: Occasion) {
+  const base = controls[kind]!;
+  const solo = singleName(occasion);
+  const name =
+    kind === "date" && occasion !== "wedding"
+      ? "Event date"
+      : solo && kind === "names"
+        ? "Honoree"
+        : solo && kind === "timeline"
+          ? "Timeline"
+          : base.name;
+  return {
+    ...base,
+    name,
+    fields: base.fields.filter((f) => !solo || f !== "second"),
+  };
 }
 const limits = {
   first: 32,
@@ -46,7 +62,7 @@ export function Properties({
 }) {
   const [tab, setTab] = useState<(typeof tabs)[number]>("Content");
   const { inputValue, update, template, dispatch } = useEditor();
-  const { name, fields, icon } = control(section);
+  const { name, fields, icon } = control(section.kind, template.occasion);
   const sections = template.sections;
   const position = sections.indexOf(section);
   return (
@@ -108,7 +124,13 @@ export function Properties({
               };
               return (
                 <label key={field}>
-                  {labels[field]}
+                  {field === "first" && singleName(template.occasion)
+                    ? template.occasion === "birthday"
+                      ? "Birthday name"
+                      : "Guest of honor"
+                    : field === "date" && template.occasion !== "wedding"
+                      ? "Event date"
+                      : labels[field]}
                   {field === "message" || field === "closing" ? (
                     <textarea rows={4} {...props} />
                   ) : (

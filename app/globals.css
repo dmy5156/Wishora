@@ -444,3 +444,15 @@ form [role="status"] {
     display: none;
   }
 }
+
+.paper[data-layout="arch"] {padding:28cqw 13%;}
+.paper[data-layout="arch"] h3 {font-style:normal;letter-spacing:-.03em}
+.paper[data-layout="oval"] {padding:29cqw 16%;}
+.paper[data-layout="letter"] {padding:33cqw 12% 22cqw;text-align:left;}
+.paper[data-layout="letter"] .venue {margin-inline:0}
+.paper[data-layout="poster"] {padding:26cqw 12% 32cqw;}
+.paper[data-layout="poster"] h3 {font-weight:800;text-transform:uppercase;letter-spacing:-.06em;font-style:normal;font-size:16cqw}
+.paper[data-layout="petal"] {padding:30cqw 13%;font-size:4.8cqw;}
+.paper[data-layout="petal"] h3 {font-size:15cqw;font-weight:700;letter-spacing:-.05em}
+.paper[data-layout="sky"] {padding:33cqw 12% 30cqw;}
+.paper[data-layout="sky"] h3 {font-size:16cqw}

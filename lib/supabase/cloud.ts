@@ -18,6 +18,12 @@ export const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("create"), templateId: z.string() }),
   z.strictObject({ action: z.literal("copy"), ...fields }),
   z.strictObject({ action: z.literal("update"), ...target, ...fields }),
+  z.strictObject({
+    action: z.literal("rename"),
+    ...target,
+    title: fields.title,
+  }),
+  z.strictObject({ action: z.literal("preview"), ...target }),
   z.strictObject({ action: z.literal("duplicate"), ...target }),
   z.strictObject({ action: z.literal("delete"), ...target }),
 ]);

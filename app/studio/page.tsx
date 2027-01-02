@@ -134,6 +134,7 @@ export default function Studio() {
               <span
                 style={{
                   backgroundImage: 'url("' + media.background + '")',
+                  backgroundSize: media.widthPercent + "% 100%",
                   backgroundPositionX: media.positionX + "%",
                 }}
               >
@@ -148,7 +149,10 @@ export default function Studio() {
           Sections <span className="count">{sections.length}</span>
         </h2>
         {sections.map((section) => {
-          const { icon, name: label } = control(section);
+          const { icon, name: label } = control(
+            section.kind,
+            template.occasion,
+          );
           const number =
             sections.filter((s) => s.kind === section.kind).indexOf(section) +
             1;
@@ -201,9 +205,9 @@ export default function Studio() {
           <option value="" disabled>
             + Add section
           </option>
-          {Object.entries(controls).map(([kind, item]) => (
+          {Object.keys(controls).map((kind) => (
             <option key={kind} value={kind}>
-              {item.name}
+              {control(kind as Section["kind"], template.occasion).name}
             </option>
           ))}
         </select>

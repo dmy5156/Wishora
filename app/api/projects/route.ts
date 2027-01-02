@@ -7,7 +7,7 @@ import {
   cloudProject,
   duplicateConfig,
 } from "../../../lib/supabase/cloud";
-import { registry } from "../../../features/invitation/templates/registry";
+import { catalog } from "../../../lib/supabase/catalog";
 
 function fail(status: number) {
   return Response.json({ error: status }, { status });
@@ -45,7 +45,11 @@ export async function POST(request: Request) {
       return data.length === 1 ? Response.json({ deleted: true }) : fail(409);
     }
     let save;
-    if (input.action === "duplicate") {
+    if (
+      input.action === "duplicate" ||
+      input.action === "rename" ||
+      input.action === "preview"
+    ) {
       const { data, error } = await session
         .from("projects")
         .select("id,title,revision,config")
@@ -55,15 +59,27 @@ export async function POST(request: Request) {
       if (error) return fail(503);
       if (!data.length) return fail(409);
       const source = cloudProject.parse(data[0]);
-      save = {
-        title: source.title.slice(0, 73) + " (copy)",
-        config: duplicateConfig(source.config),
-        expectedRevision: 0,
-      };
+      if (input.action === "preview")
+        return Response.json(source, {
+          headers: { "Cache-Control": "private, no-store" },
+        });
+      save =
+        input.action === "rename"
+          ? {
+              title: input.title,
+              config: source.config,
+              projectId: source.id,
+              expectedRevision: source.revision,
+            }
+          : {
+              title: source.title.slice(0, 73) + " (copy)",
+              config: duplicateConfig(source.config),
+              expectedRevision: 0,
+            };
     } else if (input.action === "create") {
-      const config = registry.templates.find(
-        (t) => t.metadata.id === input.templateId,
-      );
+      const config = (await catalog()).find(
+        ({ template }) => template.metadata.id === input.templateId,
+      )?.template;
       if (!config) return fail(400);
       save = { title: config.metadata.title, config, expectedRevision: 0 };
     } else {

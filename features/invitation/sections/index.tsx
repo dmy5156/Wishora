@@ -118,7 +118,11 @@ export function Gallery({ attrs, data }: SectionProps) {
 export function Timeline({ attrs, data }: SectionProps) {
   if (!data.story?.length) return null;
   return (
-    <ol {...attrs} aria-label="Our love story" className="story">
+    <ol
+      {...attrs}
+      aria-label={data.second ? "Our love story" : "Timeline"}
+      className="story"
+    >
       {data.story.map(({ label, description }, i) => (
         <li key={i}>
           <b>{label}</b>

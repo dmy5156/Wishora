@@ -8,10 +8,13 @@ const knownId = z
   .string()
   .refine((id) => registry.templates.some((t) => t.metadata.id === id));
 export const configurationSchema = templateSchema.refine(
-  (t) => knownId.safeParse(t.metadata.id).success,
+  (t) =>
+    knownId.safeParse(t.metadata.id).success &&
+    registry.get(t.metadata.id).occasion === t.occasion,
   "Unknown template",
 );
 const layout = z.strictObject({
+  content: templateSchema.shape.content.optional(),
   sections: templateSchema.shape.sections,
   theme: templateSchema.shape.theme,
   media: templateSchema.shape.media.optional(),
@@ -31,11 +34,12 @@ const draftSchema = z.strictObject({
       (doc) =>
         doc.template.sections.some((s) => s.id === doc.active) &&
         Object.entries(doc.layouts).every(
-          ([id, { sections, theme }]) =>
+          ([id, cached]) =>
             configurationSchema.safeParse({
               ...registry.get(id),
-              sections,
-              theme,
+              sections: cached.sections,
+              theme: cached.theme,
+              content: cached.content ?? registry.get(id).content,
             }).success,
         ),
     ),

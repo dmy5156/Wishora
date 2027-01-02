@@ -55,7 +55,7 @@ export default function Home() {
           </a>
           <nav className="hidden md:flex gap-10">
             <a href="#home">Home</a>
-            <a href="#templates">Templates</a>
+            <Link href="/templates">Templates</Link>
             <button onClick={() => open("help")}>How it works</button>
           </nav>
           <Link href="/login" className="text-sm underline underline-offset-4">
@@ -102,8 +102,11 @@ export default function Home() {
         <section id="templates" className="wrap text-center">
           <div className="ornament">♡</div>
           <h2>Choose your template</h2>
+          <Link href="/templates" className="underline underline-offset-4">
+            View all templates
+          </Link>
           <div className="grid md:grid-cols-3 gap-8 mt-8">
-            {registry.templates.map((item) => (
+            {registry.templates.slice(0,3).map((item) => (
               <div key={item.metadata.id} className="design relative">
                 <Invitation template={item} />
                 <div className="flex justify-between items-center mt-4">

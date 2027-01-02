@@ -1,3 +1,4 @@
+import { occasions, singleName, type Occasion } from "./occasions";
 import { eventTarget } from "../engine/eventTime";
 import { z } from "zod";
 
@@ -25,6 +26,8 @@ const sectionKind = z.enum([
 const identifier = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const image = z.string().regex(/^\/[a-zA-Z0-9_-]+\.(webp|png|jpg)$/);
 export const fonts = {
+  book: { name: "Book serif", css: "Georgia, 'Times New Roman', serif" },
+  mono: { name: "Typewriter", css: "'Courier New', monospace" },
   serif: { name: "Cormorant Garamond", css: "var(--serif)" },
   sans: { name: "DM Sans", css: '"DM Sans Variable", sans-serif' },
 };
@@ -58,7 +61,7 @@ const itemText = (limit: number) =>
 const editableFields = {
   heading: text(80),
   first: text(32),
-  second: text(32),
+  second: text(32).optional(),
   message: text(200),
   date: z.iso.date(),
   venue: text(90),
@@ -95,7 +98,7 @@ export const templateSchema = z
       id: identifier,
       title: text(80),
     }),
-    occasion: z.literal("wedding"),
+    occasion: z.enum(Object.keys(occasions) as Occasion[]),
     content: z
       .strictObject({
         ...editableFields,
@@ -107,11 +110,31 @@ export const templateSchema = z
     theme: z.strictObject({
       colors: z.strictObject({ ink: color }),
       typography: z.strictObject({ body: font, heading: font }),
-      layout: z.enum(["center", "top"]),
+      layout: z.enum([
+        "center",
+        "top",
+        "arch",
+        "petal",
+        "poster",
+        "oval",
+        "letter",
+        "sky",
+      ]),
       venueWidth: percent.positive(),
     }),
     media: z.strictObject({
-      background: image,
+      background: z.union([
+        image,
+        z.enum([
+          "/royal-heritage.svg",
+          "/golden-vows.svg",
+          "/birthday-bloom.svg",
+          "/midnight-celebration.svg",
+          "/forever-us.svg",
+          "/love-letter.svg",
+          "/little-miracle.svg",
+        ]),
+      ]),
       positionX: percent,
       widthPercent: z.number().min(100).max(1000),
     }),
@@ -140,6 +163,14 @@ export const templateSchema = z
       durationMs: z.int().positive().max(10000),
     }),
   })
+  .refine(
+    ({ occasion, content, sections }) =>
+      singleName(occasion)
+        ? content.second === undefined &&
+          sections.every((s) => s.overrides?.second === undefined)
+        : !!content.second,
+    "Use one honoree for birthdays and baby showers, and two names for partner invitations.",
+  )
   .refine(
     ({ sections }) =>
       sections.every(

@@ -35,11 +35,13 @@ function sectionStyles({ style, motion, delayMs, kind }: Section) {
 
 type Selection = { selected: string; select: (id: string) => void };
 function Sections({
+  occasion,
   selection,
   sections,
   data,
 }: {
   selection?: Selection;
+  occasion: Template["occasion"];
   sections: Section[];
   data: InvitationContent;
 }) {
@@ -51,6 +53,7 @@ function Sections({
     const Component = sectionRegistry[section.kind];
     return (
       <Component
+        occasion={occasion}
         key={
           selection
             ? JSON.stringify([section.id, section.motion, section.delayMs])
@@ -119,6 +122,7 @@ export function Invitation({
     >
       <div>
         <Sections
+          occasion={template.occasion}
           selection={selection}
           key={template.metadata.id}
           sections={sections}

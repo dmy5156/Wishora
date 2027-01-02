@@ -4,10 +4,9 @@ import { registry } from "../features/invitation/templates/registry";
 import { projectInput } from "../lib/supabase/project-input";
 
 test("seed snapshots match all validated registry configurations", () => {
-  const sql = readFileSync(
-    "supabase/migrations/20270101140100_registry.sql",
-    "utf8",
-  );
+  const sql =
+    readFileSync("supabase/migrations/20270101140100_registry.sql", "utf8") +
+    readFileSync("supabase/migrations/20270102010000_occasions.sql", "utf8");
   for (const config of registry.templates) {
     expect(sql).toContain(JSON.stringify(config).replaceAll("'", "''"));
     expect(
