@@ -7,3 +7,6 @@ playwright-report/
 .env
 .env.*
 !.env.example
+
+# Private development inputs, weights, and evaluation reports
+/.wishora-ai/
